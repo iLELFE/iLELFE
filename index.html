@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Перший Мільйон — Шкільна мінігра</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --accent: #7c5cff;
+      --accent-2: #29d3ff;
+      --ok: #19c37d;
+      --bad: #ff5c7a;
+      --text: #eaf1ff;
+      --muted: #9fb1d9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: radial-gradient(1200px 700px at 20% 20%, #19254a 0%, var(--bg) 45%, #050812 100%);
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .app {
+      width: min(1100px, 100%);
+      background: linear-gradient(160deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(146, 170, 255, 0.25);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    h1, h2, h3, p { margin: 0; }
+    .hidden { display: none !important; }
+    .topbar {
+      display: flex;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: rgba(124, 92, 255, 0.18);
+      border: 1px solid rgba(124, 92, 255, 0.35);
+      color: #d9d0ff;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+    .jackpot {
+      color: #ffe59a;
+      border-color: rgba(255,229,154,0.5);
+      background: rgba(255,229,154,0.1);
+      font-weight: 700;
+    }
+    .screen {
+      background: var(--panel);
+      border: 1px solid rgba(144, 171, 255, 0.2);
+      border-radius: 16px;
+      padding: 24px;
+      min-height: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+    }
+    .center {
+      text-align: center;
+      align-items: center;
+    }
+    .hero {
+      font-size: clamp(24px, 4vw, 48px);
+      line-height: 1.1;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .sub {
+      color: var(--muted);
+      max-width: 780px;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .card, .btn, .answer {
+      border: 1px solid rgba(143, 170, 255, 0.25);
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text);
+      padding: 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-size: 16px;
+    }
+    .card:hover, .btn:hover, .answer:hover {
+      transform: translateY(-1px);
+      border-color: rgba(124, 92, 255, 0.7);
+      background: rgba(124, 92, 255, 0.16);
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent), #5ec4ff);
+      border: 0;
+      font-weight: 700;
+      color: #081020;
+      padding: 14px 20px;
+    }
+    .difficulty button.active {
+      border-color: rgba(41, 211, 255, 0.8);
+      background: rgba(41, 211, 255, 0.15);
+    }
+    .question {
+      font-size: clamp(20px, 2.2vw, 30px);
+      line-height: 1.35;
+      margin: 8px 0 4px;
+    }
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .answer.correct {
+      border-color: rgba(25,195,125,.85);
+      background: rgba(25,195,125,.2);
+    }
+    .answer.wrong {
+      border-color: rgba(255,92,122,.85);
+      background: rgba(255,92,122,.2);
+    }
+    .note {
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .result {
+      font-size: clamp(24px, 3.2vw, 38px);
+      margin-bottom: 8px;
+    }
+    @media (max-width: 700px) {
+      .answers { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="topbar">
+      <span class="badge">Серія правильних: <strong id="streak">0</strong></span>
+      <span class="badge">Обрана рубрика: <strong id="currentCategory">—</strong></span>
+      <span class="badge">Складність: <strong id="currentDifficulty">—</strong></span>
+      <span class="badge jackpot">Потолок: 1 000 000 ₴ (лише переможець)</span>
+    </div>
+
+    <section id="startScreen" class="screen center">
+      <h1 class="hero">🎓 Перший Мільйон — Шкільна версія</h1>
+      <p class="sub">
+        Для учнів 9–11 класів: обери рубрику, обери складність і відповідай.
+        Немає «гарантованих» сум: або дійдеш до фіналу й отримаєш 1 000 000 ₴,
+        або приз не нараховується.
+      </p>
+      <button id="startBtn" class="btn primary">Почати гру</button>
+      <p class="note">Потрібно відповісти правильно на 12 запитань підряд.</p>
+    </section>
+
+    <section id="pickScreen" class="screen hidden">
+      <h2>1) Обери рубрику</h2>
+      <div id="categoryGrid" class="grid"></div>
+
+      <h2>2) Обери складність</h2>
+      <div class="grid difficulty" id="difficultyGrid"></div>
+
+      <button id="toQuestion" class="btn primary" disabled>Перейти до запитання</button>
+      <p class="note">Після кожної відповіді повертаєшся до вибору рубрики/складності.</p>
+    </section>
+
+    <section id="questionScreen" class="screen hidden">
+      <p class="note" id="questionMeta"></p>
+      <h2 class="question" id="questionText"></h2>
+      <div class="answers" id="answersGrid"></div>
+    </section>
+
+    <section id="resultScreen" class="screen center hidden">
+      <h2 class="result" id="resultTitle"></h2>
+      <p class="sub" id="resultText"></p>
+      <button id="restartBtn" class="btn primary">Нова гра (рандом знову)</button>
+    </section>
+  </main>
+
+  <script>
+    const gameConfig = {
+      targetStreak: 12,
+      categories: {
+        "Математика": {
+          easy: [
+            q("Скільки буде 15% від 200?", ["30", "20", "25", "40"], 0),
+            q("Розв’яжи: 3x + 7 = 22. x = ?", ["3", "5", "7", "15"], 1),
+            q("Яке число є коренем рівняння x² = 49?", ["6", "8", "7", "9"], 2),
+            q("Сума внутрішніх кутів трикутника дорівнює:", ["90°", "180°", "270°", "360°"], 1),
+            q("1/4 від 80 дорівнює:", ["10", "15", "20", "25"], 2),
+            q("Обчисли: 2⁵", ["16", "24", "32", "64"], 2),
+            q("Яке з чисел є простим?", ["21", "35", "37", "49"], 2),
+            q("Скільки сантиметрів у 2,5 метра?", ["25", "250", "205", "2500"], 1),
+            q("Середнє арифметичне чисел 8 і 14:", ["10", "11", "12", "13"], 1),
+            q("Розв’яжи: 9x = 81", ["7", "8", "9", "10"], 2)
+          ],
+          medium: [
+            q("Розв’яжи систему: x + y = 10, x - y = 2. x = ?", ["4", "5", "6", "7"], 2),
+            q("Площа кола обчислюється формулою:", ["2πr", "πr²", "πd", "r²/2"], 1),
+            q("Логарифм log₁₀(1000) дорівнює:", ["2", "3", "10", "100"], 1),
+            q("Корені рівняння x² - 5x + 6 = 0:", ["1 і 6", "2 і 3", "-2 і -3", "3 і 6"], 1),
+            q("sin 30° дорівнює:", ["1", "1/2", "√2/2", "√3/2"], 1),
+            q("Якщо a:b = 3:5 і a=12, то b = ?", ["18", "20", "24", "15"], 1),
+            q("Об’єм куба зі стороною 4 см:", ["16", "32", "64", "48"], 2),
+            q("Ймовірність випадання «орла» при чесному підкиданні монети:", ["1", "1/4", "1/2", "0"], 2),
+            q("Розв’яжи: 2^(x)=16", ["2", "3", "4", "5"], 2),
+            q("Медіана — це:", ["Найбільше значення", "Середнє у впорядкованому ряду", "Сума значень", "Найчастіше значення"], 1)
+          ],
+          hard: [
+            q("Похідна функції f(x)=x³ дорівнює:", ["x²", "3x²", "3x", "x³"], 1),
+            q("Інтеграл ∫2x dx дорівнює:", ["x² + C", "2x + C", "x + C", "2x² + C"], 0),
+            q("Розв’яжи нерівність: x² - 4 < 0", ["x < -2 або x > 2", "-2 < x < 2", "x > 2", "x < 2"], 1),
+            q("Дискримінант рівняння x²+2x+5=0:", ["-16", "-8", "4", "8"], 0),
+            q("Матриця 2x3 має:", ["2 елементи", "3 елементи", "5 елементів", "6 елементів"], 3),
+            q("cos 60° дорівнює:", ["0", "1", "1/2", "√3/2"], 2),
+            q("Якщо f(x)=2x+1, то f⁻¹(x)=", ["(x+1)/2", "(x-1)/2", "2x-1", "x/2+1"], 1),
+            q("Розв’язок рівняння ln(x)=0:", ["x=0", "x=1", "x=e", "x=-1"], 1),
+            q("Сума геометричної прогресії 2+6+18+... (n членів), q=3:", ["2(3ⁿ-1)", "(3ⁿ-1)", "3(2ⁿ-1)", "2(3ⁿ-1)/2"], 0),
+            q("Векторний добуток двох паралельних векторів за модулем дорівнює:", ["1", "Добутку модулів", "0", "2"], 2)
+          ]
+        },
+        "Історія України": {
+          easy: [
+            q("У якому році проголошено незалежність України?", ["1990", "1991", "1992", "1994"], 1),
+            q("Автор «Енеїди», зачинатель нової української літератури:", ["Т. Шевченко", "І. Франко", "І. Котляревський", "Л. Українка"], 2),
+            q("Київська Русь виникла приблизно у:", ["IX ст.", "XI ст.", "VII ст.", "XIII ст."], 0),
+            q("Хто був першим президентом незалежної України?", ["В. Ющенко", "Л. Кучма", "П. Порошенко", "Л. Кравчук"], 3),
+            q("Столиця Галицько-Волинського князівства в часи Данила:", ["Київ", "Холм", "Львів", "Чернігів"], 1),
+            q("Запорозька Січ — це насамперед:", ["Фортеця козаків", "Університет", "Торгівельний порт", "Монастир"], 0),
+            q("Конституцію Пилипа Орлика створено у:", ["1710", "1648", "1775", "1918"], 0),
+            q("Коли відбулася Революція Гідності?", ["2004-2005", "2013-2014", "2010-2011", "2018-2019"], 1),
+            q("Козацьку державу середини XVII ст. очолював:", ["І. Мазепа", "Б. Хмельницький", "П. Дорошенко", "П. Сагайдачний"], 1),
+            q("Акт Злуки УНР і ЗУНР проголошено:", ["22 січня 1919", "1 грудня 1991", "24 серпня 1991", "29 січня 1918"], 0)
+          ],
+          medium: [
+            q("Яка битва 1649 року завершилась Зборівським договором?", ["Пилявецька", "Берестецька", "Зборівська", "Жовтоводська"], 2),
+            q("Який універсал Центральної Ради проголосив незалежність УНР?", ["Перший", "Другий", "Третій", "Четвертий"], 3),
+            q("У якому році відбулася битва під Крутами?", ["1917", "1918", "1919", "1920"], 1),
+            q("Політика «коренізації» в УСРР активно проводилась у:", ["1920-х", "1930-х", "1940-х", "1950-х"], 0),
+            q("Гетьманом Лівобережжя після Руїни був:", ["І. Виговський", "І. Самойлович", "Б. Хмельницький", "Д. Апостол"], 1),
+            q("Масовий штучний голод в Україні 1932–1933 рр. називають:", ["Розкуркулення", "Голодомор", "Індустріалізація", "Депортація"], 1),
+            q("Українська Повстанська Армія (УПА) сформувалась у:", ["1939", "1942", "1945", "1948"], 1),
+            q("Пакт Молотова-Ріббентропа підписано у:", ["1938", "1939", "1940", "1941"], 1),
+            q("«Шістдесятники» — це передусім:", ["Письменники та митці доби відлиги", "Військові діячі", "Козацька старшина", "Політики УНР"], 0),
+            q("Коли Україна ухвалила Конституцію незалежної держави?", ["1991", "1996", "2004", "2014"], 1)
+          ],
+          hard: [
+            q("Люблінська унія укладена в:", ["1385", "1569", "1596", "1649"], 1),
+            q("Берестейська церковна унія відбулася в:", ["1596", "1569", "1621", "1654"], 0),
+            q("Після Полтавської битви 1709 р. гетьманом в еміграції обрано:", ["П. Полуботка", "І. Скоропадського", "П. Орлика", "К. Розумовського"], 2),
+            q("Кирило-Мефодіївське братство діяло у:", ["1845-1847", "1861-1863", "1905-1907", "1917-1918"], 0),
+            q("Валуєвський циркуляр обмежував:", ["Українську мову в друці", "Виборче право", "Діяльність театрів", "Селянські громади"], 0),
+            q("Операція «Вісла» відбулась у:", ["1944", "1947", "1953", "1968"], 1),
+            q("Перший зимовий похід армії УНР тривав у роках:", ["1918-1919", "1919-1920", "1920-1921", "1921-1922"], 1),
+            q("Універсал Івана Мазепи про перехід на бік Швеції датується:", ["1700", "1704", "1708", "1710"], 2),
+            q("Карпатська Україна проголосила незалежність у:", ["1938", "1939", "1940", "1941"], 1),
+            q("Гельсінська група в Україні утворена в:", ["1965", "1976", "1985", "1990"], 1)
+          ]
+        },
+        "Наука та ІТ": {
+          easy: [
+            q("Яка планета найближча до Сонця?", ["Венера", "Марс", "Меркурій", "Земля"], 2),
+            q("Одиниця вимірювання сили струму:", ["Ват", "Ампер", "Вольт", "Ом"], 1),
+            q("ДНК розшифровується як:", ["Дезоксирибонуклеїнова кислота", "Динамічна нейронна карта", "Двійковий набір кодів", "Диференційна наука клітини"], 0),
+            q("Який газ переважає в атмосфері Землі?", ["Кисень", "Азот", "Вуглекислий газ", "Аргон"], 1),
+            q("Що вимірює термометр?", ["Тиск", "Вологість", "Температуру", "Швидкість"], 2),
+            q("1 кілобайт у шкільних задачах часто приймають як:", ["100 байтів", "1024 байти", "1000 байтів", "2048 байтів"], 1),
+            q("Який орган відповідає за перекачування крові?", ["Легені", "Печінка", "Мозок", "Серце"], 3),
+            q("HTML — це:", ["Мова розмітки", "Антивірус", "База даних", "Процесор"], 0),
+            q("Найменша частинка хімічного елемента:", ["Молекула", "Атом", "Йон", "Кристал"], 1),
+            q("Що з переліченого є браузером?", ["Linux", "Chrome", "Python", "Git"], 1)
+          ],
+          medium: [
+            q("Швидкість світла у вакуумі приблизно дорівнює:", ["300 тис. км/с", "150 тис. км/с", "30 тис. км/с", "3 тис. км/с"], 0),
+            q("Який елемент має хімічний символ Fe?", ["Фтор", "Фосфор", "Залізо", "Фермій"], 2),
+            q("Омів закон: I =", ["U/R", "UR", "R/U", "U+R"], 0),
+            q("У двійковій системі число 10 дорівнює десятковому:", ["2", "8", "10", "16"], 1),
+            q("Яка структура зберігає генетичну інформацію в клітині?", ["Рибосома", "Хлоропласт", "Ядро", "Вакуоля"], 2),
+            q("Що таке API в ІТ?", ["Формат зображень", "Інтерфейс для взаємодії програм", "Тип процесора", "Мережевий кабель"], 1),
+            q("Який протокол використовується для веб-сторінок?", ["FTP", "SMTP", "HTTP", "SSH"], 2),
+            q("Фотосинтез відбувається переважно у:", ["Мітохондріях", "Хлоропластах", "Ядрі", "Рибосомах"], 1),
+            q("Одиниця вимірювання електричного опору:", ["Ом", "Вольт", "Ампер", "Тесла"], 0),
+            q("Що таке алгоритм?", ["Пристрій для обчислень", "Послідовність кроків для розв’язання задачі", "Тип вірусу", "Операційна система"], 1)
+          ],
+          hard: [
+            q("Другий закон Ньютона: F =", ["ma", "mv", "m/a", "a/m"], 0),
+            q("Яка модель БД є найпоширенішою для SQL?", ["Графова", "Реляційна", "Документоорієнтована", "Ключ-значення"], 1),
+            q("Що описує число Авогадро?", ["Кількість молекул в 1 молі", "Маса електрона", "Швидкість реакції", "Кількість протонів"], 0),
+            q("У TCP/IP за маршрутизацію пакетів найперше відповідає рівень:", ["Канальний", "Транспортний", "Мережевий", "Прикладний"], 2),
+            q("Яка частинка має негативний заряд?", ["Протон", "Нейтрон", "Електрон", "Фотон"], 2),
+            q("Big-O нотація оцінює:", ["Розмір файлу", "Складність алгоритму", "Напругу в колі", "Оптичну густину"], 1),
+            q("Яка функція ДНК-полімерази?", ["Синтез ДНК", "Розщеплення білків", "Синтез ліпідів", "Транспорт кисню"], 0),
+            q("Квант світла називається:", ["Електрон", "Фотон", "Нейтрино", "Протон"], 1),
+            q("Нормалізація БД потрібна насамперед для:", ["Прискорення інтернету", "Зменшення надлишковості даних", "Створення дизайну", "Шифрування трафіку"], 1),
+            q("Що робить DNS?", ["Шифрує повідомлення", "Зіставляє доменні імена з IP-адресами", "Стискає файли", "Зберігає резервні копії"], 1)
+          ]
+        }
+      }
+    };
+
+    const ui = {
+      startScreen: el("startScreen"),
+      pickScreen: el("pickScreen"),
+      questionScreen: el("questionScreen"),
+      resultScreen: el("resultScreen"),
+      startBtn: el("startBtn"),
+      restartBtn: el("restartBtn"),
+      categoryGrid: el("categoryGrid"),
+      difficultyGrid: el("difficultyGrid"),
+      toQuestion: el("toQuestion"),
+      questionMeta: el("questionMeta"),
+      questionText: el("questionText"),
+      answersGrid: el("answersGrid"),
+      resultTitle: el("resultTitle"),
+      resultText: el("resultText"),
+      streak: el("streak"),
+      currentCategory: el("currentCategory"),
+      currentDifficulty: el("currentDifficulty")
+    };
+
+    const state = {
+      streak: 0,
+      selectedCategory: null,
+      selectedDifficulty: null,
+      used: {},
+      questions: null
+    };
+
+    ui.startBtn.addEventListener("click", () => {
+      initGame();
+      show(ui.pickScreen);
+    });
+
+    ui.restartBtn.addEventListener("click", () => {
+      initGame();
+      show(ui.pickScreen);
+    });
+
+    ui.toQuestion.addEventListener("click", () => {
+      const next = pullQuestion(state.selectedCategory, state.selectedDifficulty);
+      if (!next) {
+        alert("Для цієї рубрики/складності питання закінчилися. Обери іншу комбінацію.");
+        return;
+      }
+      renderQuestion(next);
+      show(ui.questionScreen);
+    });
+
+    function initGame() {
+      state.streak = 0;
+      state.selectedCategory = null;
+      state.selectedDifficulty = null;
+      state.used = {};
+      state.questions = structuredClone(gameConfig.categories);
+
+      Object.values(state.questions).forEach(diffMap => {
+        Object.keys(diffMap).forEach(level => {
+          diffMap[level] = shuffle(diffMap[level]);
+        });
+      });
+
+      renderCategories();
+      renderDifficulties();
+      updateTopbar();
+      ui.toQuestion.disabled = true;
+      hide(ui.resultScreen);
+      hide(ui.questionScreen);
+      hide(ui.startScreen);
+      show(ui.pickScreen);
+    }
+
+    function renderCategories() {
+      ui.categoryGrid.innerHTML = "";
+      Object.keys(state.questions).forEach(category => {
+        const btn = document.createElement("button");
+        btn.className = "card";
+        btn.textContent = category;
+        btn.addEventListener("click", () => {
+          state.selectedCategory = category;
+          updateTopbar();
+          enableIfReady();
+        });
+        ui.categoryGrid.appendChild(btn);
+      });
+    }
+
+    function renderDifficulties() {
+      const diffNames = { easy: "Легка", medium: "Середня", hard: "Висока" };
+      ui.difficultyGrid.innerHTML = "";
+      Object.keys(diffNames).forEach(key => {
+        const btn = document.createElement("button");
+        btn.className = "card";
+        btn.textContent = diffNames[key];
+        btn.dataset.diff = key;
+        btn.addEventListener("click", () => {
+          state.selectedDifficulty = key;
+          [...ui.difficultyGrid.children].forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          updateTopbar();
+          enableIfReady();
+        });
+        ui.difficultyGrid.appendChild(btn);
+      });
+    }
+
+    function enableIfReady() {
+      ui.toQuestion.disabled = !(state.selectedCategory && state.selectedDifficulty);
+    }
+
+    function pullQuestion(category, difficulty) {
+      const key = `${category}__${difficulty}`;
+      state.used[key] ??= new Set();
+      const all = state.questions[category][difficulty];
+      const available = all.filter((_, idx) => !state.used[key].has(idx));
+      if (!available.length) return null;
+      const qObj = available[Math.floor(Math.random() * available.length)];
+      const idx = all.indexOf(qObj);
+      state.used[key].add(idx);
+      return qObj;
+    }
+
+    function renderQuestion(qObj) {
+      ui.questionMeta.textContent = `Рубрика: ${state.selectedCategory} • Складність: ${humanDiff(state.selectedDifficulty)} • Серія: ${state.streak}/${gameConfig.targetStreak}`;
+      ui.questionText.textContent = qObj.text;
+      ui.answersGrid.innerHTML = "";
+
+      qObj.options.forEach((option, i) => {
+        const btn = document.createElement("button");
+        btn.className = "answer";
+        btn.textContent = option;
+        btn.addEventListener("click", () => onAnswer(i === qObj.correctIndex, btn));
+        ui.answersGrid.appendChild(btn);
+      });
+    }
+
+    function onAnswer(isCorrect, clickedBtn) {
+      const buttons = [...ui.answersGrid.children];
+      buttons.forEach(btn => btn.disabled = true);
+
+      if (isCorrect) {
+        clickedBtn.classList.add("correct");
+        state.streak += 1;
+        updateTopbar();
+
+        if (state.streak >= gameConfig.targetStreak) {
+          setTimeout(() => endGame(true), 500);
+        } else {
+          setTimeout(() => show(ui.pickScreen), 650);
+        }
+      } else {
+        clickedBtn.classList.add("wrong");
+        setTimeout(() => endGame(false), 650);
+      }
+    }
+
+    function endGame(win) {
+      if (win) {
+        ui.resultTitle.textContent = "🏆 Вітаємо! Ти дійшов(ла) до потолка!";
+        ui.resultText.textContent = "Ти відповів(ла) правильно 12 разів підряд і отримуєш 1 000 000 ₴. За правилами гри проміжних призів немає.";
+      } else {
+        ui.resultTitle.textContent = "❌ Гру завершено";
+        ui.resultText.textContent = `Серія зупинилась на ${state.streak}. Приз нараховується лише переможцю, який дістався потолка.`;
+      }
+      show(ui.resultScreen);
+    }
+
+    function updateTopbar() {
+      ui.streak.textContent = state.streak;
+      ui.currentCategory.textContent = state.selectedCategory || "—";
+      ui.currentDifficulty.textContent = state.selectedDifficulty ? humanDiff(state.selectedDifficulty) : "—";
+    }
+
+    function show(screen) {
+      [ui.startScreen, ui.pickScreen, ui.questionScreen, ui.resultScreen].forEach(s => s.classList.add("hidden"));
+      screen.classList.remove("hidden");
+    }
+
+    function hide(screen) { screen.classList.add("hidden"); }
+    function el(id) { return document.getElementById(id); }
+    function q(text, options, correctIndex) { return { text, options, correctIndex }; }
+    function humanDiff(d) { return ({ easy: "Легка", medium: "Середня", hard: "Висока" })[d] || d; }
+
+    function shuffle(arr) {
+      const clone = [...arr];
+      for (let i = clone.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [clone[i], clone[j]] = [clone[j], clone[i]];
+      }
+      return clone;
+    }
+  </script>
+</body>
+</html>
